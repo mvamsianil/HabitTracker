@@ -4,14 +4,14 @@ plugins {
 }
 
 android {
-    namespace = "com.vamsi.habits"
+    namespace = "com.habittracker.app"
     compileSdk = 34
     defaultConfig {
-        applicationId = "com.vamsi.habits"
+        applicationId = "com.habittracker.app"
         minSdk = 29          // Android 10+
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "2.0.0"
     }
     buildTypes {
         release { isMinifyEnabled = false }

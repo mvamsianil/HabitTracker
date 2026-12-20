@@ -1,4 +1,4 @@
-package com.vamsi.habits
+package com.habittracker.app
 
 import android.content.Context
 import android.graphics.Canvas
