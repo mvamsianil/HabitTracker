@@ -9,30 +9,47 @@
         android:fillColor="#000000"
         android:pathData="M0,0h108v108h-108z" />
 
-    <!-- Central clock/tracker rings with Red, Green, Blue, Violet -->
-    <!-- Red arc -->
+    <!-- Outer Glow / Background Ring -->
+    <path
+        android:strokeColor="#1A1A1A"
+        android:strokeWidth="10"
+        android:fillColor="#00000000"
+        android:pathData="M54,54 m-36,0 a36,36 0 1,1 72,0 a36,36 0 1,1 -72,0" />
+
+    <!-- Red Segment -->
     <path
         android:strokeColor="#FF3B30"
-        android:strokeWidth="8"
+        android:strokeWidth="10"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M 54, 54 m -32, 0 a 32,32 0 1,1 64,0" />
-    <!-- Green arc -->
+        android:pathData="M54,54 m-36,0 a36,36 0 0,1 36,-36" />
+
+    <!-- Green Segment -->
     <path
         android:strokeColor="#30D158"
-        android:strokeWidth="8"
+        android:strokeWidth="10"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M 54, 54 m -22, 0 a 22,22 0 1,1 44,0" />
-    <!-- Blue arc -->
+        android:pathData="M54,54 m0,-36 a36,36 0 0,1 36,36" />
+
+    <!-- Blue Segment -->
     <path
         android:strokeColor="#0A84FF"
-        android:strokeWidth="8"
+        android:strokeWidth="10"
         android:strokeLineCap="round"
         android:fillColor="#00000000"
-        android:pathData="M 54, 54 m -12, 0 a 12,12 0 1,1 24,0" />
-    <!-- Violet center dot / accent -->
+        android:pathData="M54,54 m36,0 a36,36 0 0,1 -36,36" />
+
+    <!-- Violet Segment -->
     <path
-        android:fillColor="#AF52DE"
-        android:pathData="M 54, 54 m -5, 0 a 5,5 0 1,1 10,0 a 5,5 0 1,1 -10,0" />
+        android:strokeColor="#AF52DE"
+        android:strokeWidth="10"
+        android:strokeLineCap="round"
+        android:fillColor="#00000000"
+        android:pathData="M54,54 m0,36 a36,36 0 0,1 -36,-36" />
+
+    <!-- Center Clock Hands in White -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M52,32h4v22l14,14l-3,3l-15,-15z" />
 </vector>

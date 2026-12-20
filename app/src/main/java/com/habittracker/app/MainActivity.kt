@@ -69,7 +69,7 @@ class MainActivity : Activity() {
 
     private fun showPermissionScreen() {
         root.setBackgroundColor(BG)
-        root.addView(title("Habit Tracker"))
+        root.addView(title("HABIT TRACKER"))
         root.addView(body(
             "To see how you use your phone, this app needs Usage Access.\n\n" +
             "Everything is read and shown on this phone only. Nothing is uploaded, " +
@@ -89,14 +89,16 @@ class MainActivity : Activity() {
 
         if (!hasUsageAccess()) { showPermissionScreen(); return }
 
-        // Top bar with title and settings icon
+        // Top bar with title and settings icon (gear emoji/text) on right side
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(title("Your phone habits"), LinearLayout.LayoutParams(0, -2, 1f))
-            addView(Button(context).apply {
-                text = "⚙ Settings"
-                textSize = 13f
+            addView(title("HABIT TRACKER"), LinearLayout.LayoutParams(0, -2, 1f))
+            addView(TextView(context).apply {
+                text = "⚙"
+                textSize = 24f
+                setTextColor(FG)
+                setPadding(dp(8), 0, dp(4), 0)
                 setOnClickListener { verifyPinAndOpenSettings() }
             }, LinearLayout.LayoutParams(-2, -2))
         }
@@ -258,7 +260,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // ---------- Settings, Theme, PIN & App Exclusions ----------
+    // ---------- Settings Menu & Options (v2.2.0) ----------
 
     private fun verifyPinAndOpenSettings() {
         val pin = prefs.getString("settings_pin", "")
@@ -271,52 +273,104 @@ class MainActivity : Activity() {
                 .setTitle("PIN Required")
                 .setView(input)
                 .setPositiveButton("Unlock") { _, _ ->
-                    if (input.text.toString() == pin) openSettingsScreen()
+                    if (input.text.toString() == pin) openSettingsMenu()
                     else Toast.makeText(this, "Incorrect PIN", Toast.LENGTH_SHORT).show()
                 }
                 .setNegativeButton("Cancel", null)
                 .show()
         } else {
-            openSettingsScreen()
+            openSettingsMenu()
         }
     }
 
-    private fun openSettingsScreen() {
+    private fun openSettingsMenu() {
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(20), dp(20), dp(20))
+            setPadding(dp(20), dp(16), dp(20), dp(20))
         }
 
-        // Theme Toggle (Feature 15)
-        val themeBtn = Button(this).apply {
-            text = if (isDarkTheme) "Switch to Light Theme" else "Switch to Dark Theme"
+        val dialog = AlertDialog.Builder(this).create()
+
+        // Custom Title Bar with "Settings" and top-right "✕" close button
+        val titleBar = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(TextView(context).apply {
+                text = "Settings"
+                textSize = 20f
+                setTextColor(FG)
+                paint.isFakeBoldText = true
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+
+            addView(TextView(context).apply {
+                text = "✕"
+                textSize = 18f
+                setTextColor(MUTED)
+                setPadding(dp(8), dp(4), 0, dp(4))
+                setOnClickListener { dialog.dismiss() }
+            }, LinearLayout.LayoutParams(-2, -2))
+        }
+        layout.addView(titleBar)
+
+        // App Version & Creator Info header
+        layout.addView(TextView(this).apply {
+            text = "Habit Tracker v2.2.0\nCreator: Vamsi\nEmail: mvamsianil@gmail.com"
+            textSize = 13f
+            setTextColor(MUTED)
+            setPadding(0, dp(12), 0, dp(12))
+        })
+
+        // New changes option
+        layout.addView(Button(this).apply {
+            text = "New changes"
+            setOnClickListener { showNewChangesDialog() }
+        }, lp(top = 4))
+
+        // Set PIN option
+        layout.addView(Button(this).apply {
+            text = "Set PIN"
+            setOnClickListener { showPinSetupDialog() }
+        }, lp(top = 8))
+
+        // Themes option
+        layout.addView(Button(this).apply {
+            text = "Themes (${if (isDarkTheme) "Dark" else "Light"})"
             setOnClickListener {
                 isDarkTheme = !isDarkTheme
                 prefs.edit().putBoolean("dark_theme", isDarkTheme).apply()
-                text = if (isDarkTheme) "Switch to Light Theme" else "Switch to Dark Theme"
+                text = "Themes (${if (isDarkTheme) "Dark" else "Light"})"
                 render()
             }
-        }
-        layout.addView(themeBtn, lp(top = 8))
+        }, lp(top = 8))
 
-        // PIN Lock Setup (Feature 15)
-        val pinBtn = Button(this).apply {
-            text = if (prefs.getString("settings_pin", "").isNullOrEmpty()) "Set Settings PIN" else "Change / Remove PIN"
-            setOnClickListener { showPinSetupDialog() }
-        }
-        layout.addView(pinBtn, lp(top = 12))
-
-        // App Exclusion Settings (Feature 7)
-        val excludeBtn = Button(this).apply {
-            text = "Manage Excluded Apps (Music, Maps, etc.)"
+        // Manage Apps option
+        layout.addView(Button(this).apply {
+            text = "Manage Apps"
             setOnClickListener { showExcludeAppsDialog() }
-        }
-        layout.addView(excludeBtn, lp(top = 12))
+        }, lp(top = 8))
 
+        // Exit option
+        layout.addView(Button(this).apply {
+            text = "Exit"
+            setOnClickListener { finishAffinity() }
+        }, lp(top = 12))
+
+        dialog.setView(layout)
+        dialog.show()
+    }
+
+    private fun showNewChangesDialog() {
+        val msg = "Habit Tracker v2.2.0 Changes:\n\n" +
+                "• Removed a, b, c, d, e prefixes from Settings options for a cleaner look.\n" +
+                "• Updated contact email to mvamsianil@gmail.com.\n" +
+                "• Replaced bottom 'Close' button with a top-right '✕' close button in the Settings popup.\n" +
+                "• Renamed 'Settings Menu' title to 'Settings'.\n" +
+                "• v2.1.0 features: Gear icon header, creator details, custom Red/Green/Blue/Violet icon on black, history tracker.\n" +
+                "• v2.0.0 features: Home-screen widget, app exclusions, weekly trends, weekly report notifications."
         AlertDialog.Builder(this)
-            .setTitle("Settings")
-            .setView(layout)
-            .setPositiveButton("Close", null)
+            .setTitle("New Changes")
+            .setMessage(msg)
+            .setPositiveButton("OK", null)
             .show()
     }
 
@@ -326,7 +380,7 @@ class MainActivity : Activity() {
             inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
         }
         AlertDialog.Builder(this)
-            .setTitle("Settings PIN Lock")
+            .setTitle("Set PIN Lock")
             .setView(input)
             .setPositiveButton("Save") { _, _ ->
                 val p = input.text.toString()
@@ -361,7 +415,7 @@ class MainActivity : Activity() {
         }
 
         AlertDialog.Builder(this)
-            .setTitle("Exclude from Screen Time (e.g. Spotify, Maps)")
+            .setTitle("Manage Apps (Exclusions)")
             .setView(ScrollView(this).apply { addView(container) })
             .setPositiveButton("Save") { _, _ ->
                 val newExcluded = checkBoxes.filter { it.value.isChecked }.keys
