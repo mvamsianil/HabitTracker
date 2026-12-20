@@ -10,8 +10,8 @@ android {
         applicationId = "com.habittracker.app"
         minSdk = 29          // Android 10+
         targetSdk = 34
-        versionCode = 4
-        versionName = "2.2.0"
+        versionCode = 5
+        versionName = "2.3.0"
     }
     buildTypes {
         release { isMinifyEnabled = false }

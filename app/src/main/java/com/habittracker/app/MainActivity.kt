@@ -16,7 +16,6 @@ import android.provider.Settings
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
-import android.widget.CheckBox
 import android.widget.EditText
 import android.widget.ImageView
 import android.widget.LinearLayout
@@ -33,6 +32,7 @@ class MainActivity : Activity() {
 
     private lateinit var root: LinearLayout
     private var rangeDays = 1
+    private var activeTab = 0 // 0 = INSIGHTS, 1 = APPS
     private val prefs by lazy { getSharedPreferences("habit_prefs", MODE_PRIVATE) }
 
     private var isDarkTheme = true
@@ -89,7 +89,7 @@ class MainActivity : Activity() {
 
         if (!hasUsageAccess()) { showPermissionScreen(); return }
 
-        // Top bar with title and settings icon (gear emoji/text) on right side
+        // Top bar with title and settings icon (gear) on right side
         val topBar = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -104,7 +104,13 @@ class MainActivity : Activity() {
         }
         root.addView(topBar)
 
-        root.addView(rangeToggle(), lp(top = 12))
+        // Divider line after header (Requirement 3)
+        root.addView(View(this).apply {
+            layoutParams = LinearLayout.LayoutParams(-1, dp(1)).apply { topMargin = dp(8); bottomMargin = dp(12) }
+            setBackgroundColor(Color.parseColor("#228A93A6"))
+        })
+
+        root.addView(rangeToggle(), lp(top = 4))
         val loading = body("Crunching usage data…")
         root.addView(loading, lp(top = 16))
 
@@ -157,7 +163,7 @@ class MainActivity : Activity() {
         row.addView(stat("App opens", "${r.opens / days}", perDay), weight())
         root.addView(row, lp(top = 12))
 
-        // Weekly Report Summary Card (Feature 10)
+        // Weekly Report Summary Card (Requirement 4)
         if (days >= 7) {
             val topApp = r.apps.firstOrNull()?.let { label(it.pkg) } ?: "None"
             root.addView(card(LinearLayout(this).apply {
@@ -177,33 +183,63 @@ class MainActivity : Activity() {
         }
         root.addView(card(chart))
 
-        // Insights
-        root.addView(section("Insights"))
-        val insights = buildList {
-            val peakHour = r.hourly.indices.maxByOrNull { r.hourly[it] }
-            if (peakHour != null && r.hourly[peakHour] > 0)
-                add("Busiest hour: ${hourName(peakHour)}–${hourName((peakHour + 1) % 24)}")
-            if (r.opens > 0)
-                add("Average session: ${fmt(r.totalMs / r.opens)}")
-            if (r.unlocks > 0)
-                add("You pick up your phone roughly every ${fmt(awakeMs(days) / r.unlocks)} while awake")
-            if (r.lateNightMs > 5 * 60_000)
-                add("Late-night use (12–5 am): ${fmt(r.lateNightMs)}")
-            r.longestSessionPkg?.let { add("Longest single session: ${fmt(r.longestSessionMs)} in ${label(it)}") }
-            r.apps.firstOrNull()?.let {
-                if (r.totalMs > 0) add("${label(it.pkg)} takes ${(it.ms * 100 / r.totalMs)}% of your screen time")
-            }
+        // Tabs for INSIGHTS and APPS (Requirement 1)
+        val tabRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, dp(16), 0, dp(8))
         }
-        val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-        if (insights.isEmpty()) box.addView(body("Not enough data yet. Check back later."))
-        insights.forEach { box.addView(body("•  $it"), lp(top = 4)) }
-        root.addView(card(box))
+        val tabInsights = TextView(this).apply {
+            text = "INSIGHTS"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setTextColor(if (activeTab == 0) Color.WHITE else FG)
+            background = pill(if (activeTab == 0) ACCENT else CARD, 10)
+            setOnClickListener { if (activeTab != 0) { activeTab = 0; render() } }
+        }
+        val tabApps = TextView(this).apply {
+            text = "APPS"
+            textSize = 14f
+            gravity = Gravity.CENTER
+            setPadding(dp(16), dp(10), dp(16), dp(10))
+            setTextColor(if (activeTab == 1) Color.WHITE else FG)
+            background = pill(if (activeTab == 1) ACCENT else CARD, 10)
+            setOnClickListener { if (activeTab != 1) { activeTab = 1; render() } }
+        }
+        tabRow.addView(tabInsights, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(8) })
+        tabRow.addView(tabApps, LinearLayout.LayoutParams(0, -2, 1f))
+        root.addView(tabRow, lp(top = 12))
 
-        // Per-app list
-        root.addView(section("Apps"))
-        if (r.apps.isEmpty()) root.addView(body("No app usage recorded in this period."))
-        val max = r.apps.firstOrNull()?.ms ?: 1L
-        r.apps.take(40).forEach { root.addView(appRow(it, max, days), lp(top = 6)) }
+        // Load only the selected tab's content (Requirement 1)
+        if (activeTab == 0) {
+            // INSIGHTS tab content
+            root.addView(section("Insights"))
+            val insights = buildList {
+                val peakHour = r.hourly.indices.maxByOrNull { r.hourly[it] }
+                if (peakHour != null && r.hourly[peakHour] > 0)
+                    add("Busiest hour: ${hourName(peakHour)}–${hourName((peakHour + 1) % 24)}")
+                if (r.opens > 0)
+                    add("Average session: ${fmt(r.totalMs / r.opens)}")
+                if (r.unlocks > 0)
+                    add("You pick up your phone roughly every ${fmt(awakeMs(days) / r.unlocks)} while awake")
+                if (r.lateNightMs > 5 * 60_000)
+                    add("Late-night use (12–5 am): ${fmt(r.lateNightMs)}")
+                r.longestSessionPkg?.let { add("Longest single session: ${fmt(r.longestSessionMs)} in ${label(it)}") }
+                r.apps.firstOrNull()?.let {
+                    if (r.totalMs > 0) add("${label(it.pkg)} takes ${(it.ms * 100 / r.totalMs)}% of your screen time")
+                }
+            }
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            if (insights.isEmpty()) box.addView(body("Not enough data yet. Check back later."))
+            insights.forEach { box.addView(body("•  $it"), lp(top = 4)) }
+            root.addView(card(box))
+        } else {
+            // APPS tab content
+            root.addView(section("App Breakdown"))
+            if (r.apps.isEmpty()) root.addView(body("No app usage recorded in this period."))
+            val max = r.apps.firstOrNull()?.ms ?: 1L
+            r.apps.take(40).forEach { root.addView(appRow(it, max, days), lp(top = 6)) }
+        }
     }
 
     private fun checkAndSendWeeklyNotification(report: Report) {
@@ -260,7 +296,7 @@ class MainActivity : Activity() {
         }
     }
 
-    // ---------- Settings Menu & Options (v2.2.0) ----------
+    // ---------- Settings Page Navigation (Requirement 2) ----------
 
     private fun verifyPinAndOpenSettings() {
         val pin = prefs.getString("settings_pin", "")
@@ -273,158 +309,19 @@ class MainActivity : Activity() {
                 .setTitle("PIN Required")
                 .setView(input)
                 .setPositiveButton("Unlock") { _, _ ->
-                    if (input.text.toString() == pin) openSettingsMenu()
+                    if (input.text.toString() == pin) openSettingsActivity()
                     else Toast.makeText(this, "Incorrect PIN", Toast.LENGTH_SHORT).show()
                 }
                 .setNegativeButton("Cancel", null)
                 .show()
         } else {
-            openSettingsMenu()
+            openSettingsActivity()
         }
     }
 
-    private fun openSettingsMenu() {
-        val layout = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(20), dp(16), dp(20), dp(20))
-        }
-
-        val dialog = AlertDialog.Builder(this).create()
-
-        // Custom Title Bar with "Settings" and top-right "✕" close button
-        val titleBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            addView(TextView(context).apply {
-                text = "Settings"
-                textSize = 20f
-                setTextColor(FG)
-                paint.isFakeBoldText = true
-            }, LinearLayout.LayoutParams(0, -2, 1f))
-
-            addView(TextView(context).apply {
-                text = "✕"
-                textSize = 18f
-                setTextColor(MUTED)
-                setPadding(dp(8), dp(4), 0, dp(4))
-                setOnClickListener { dialog.dismiss() }
-            }, LinearLayout.LayoutParams(-2, -2))
-        }
-        layout.addView(titleBar)
-
-        // App Version & Creator Info header
-        layout.addView(TextView(this).apply {
-            text = "Habit Tracker v2.2.0\nCreator: Vamsi\nEmail: mvamsianil@gmail.com"
-            textSize = 13f
-            setTextColor(MUTED)
-            setPadding(0, dp(12), 0, dp(12))
-        })
-
-        // New changes option
-        layout.addView(Button(this).apply {
-            text = "New changes"
-            setOnClickListener { showNewChangesDialog() }
-        }, lp(top = 4))
-
-        // Set PIN option
-        layout.addView(Button(this).apply {
-            text = "Set PIN"
-            setOnClickListener { showPinSetupDialog() }
-        }, lp(top = 8))
-
-        // Themes option
-        layout.addView(Button(this).apply {
-            text = "Themes (${if (isDarkTheme) "Dark" else "Light"})"
-            setOnClickListener {
-                isDarkTheme = !isDarkTheme
-                prefs.edit().putBoolean("dark_theme", isDarkTheme).apply()
-                text = "Themes (${if (isDarkTheme) "Dark" else "Light"})"
-                render()
-            }
-        }, lp(top = 8))
-
-        // Manage Apps option
-        layout.addView(Button(this).apply {
-            text = "Manage Apps"
-            setOnClickListener { showExcludeAppsDialog() }
-        }, lp(top = 8))
-
-        // Exit option
-        layout.addView(Button(this).apply {
-            text = "Exit"
-            setOnClickListener { finishAffinity() }
-        }, lp(top = 12))
-
-        dialog.setView(layout)
-        dialog.show()
-    }
-
-    private fun showNewChangesDialog() {
-        val msg = "Habit Tracker v2.2.0 Changes:\n\n" +
-                "• Removed a, b, c, d, e prefixes from Settings options for a cleaner look.\n" +
-                "• Updated contact email to mvamsianil@gmail.com.\n" +
-                "• Replaced bottom 'Close' button with a top-right '✕' close button in the Settings popup.\n" +
-                "• Renamed 'Settings Menu' title to 'Settings'.\n" +
-                "• v2.1.0 features: Gear icon header, creator details, custom Red/Green/Blue/Violet icon on black, history tracker.\n" +
-                "• v2.0.0 features: Home-screen widget, app exclusions, weekly trends, weekly report notifications."
-        AlertDialog.Builder(this)
-            .setTitle("New Changes")
-            .setMessage(msg)
-            .setPositiveButton("OK", null)
-            .show()
-    }
-
-    private fun showPinSetupDialog() {
-        val input = EditText(this).apply {
-            hint = "Enter new 4-digit PIN (blank to remove)"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_VARIATION_PASSWORD
-        }
-        AlertDialog.Builder(this)
-            .setTitle("Set PIN Lock")
-            .setView(input)
-            .setPositiveButton("Save") { _, _ ->
-                val p = input.text.toString()
-                prefs.edit().putString("settings_pin", p).apply()
-                Toast.makeText(this, if (p.isEmpty()) "PIN removed" else "PIN updated", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
-
-    private fun showExcludeAppsDialog() {
-        val analyzer = UsageAnalyzer(this)
-        val excluded = analyzer.getExcludedApps().toMutableSet()
-        val installedApps = packageManager.getInstalledApplications(PackageManager.GET_META_DATA)
-            .filter { packageManager.getLaunchIntentForPackage(it.packageName) != null }
-            .sortedBy { label(it.packageName) }
-
-        val container = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(dp(16), dp(16), dp(16), dp(16))
-        }
-        val checkBoxes = mutableMapOf<String, CheckBox>()
-        for (app in installedApps) {
-            val pkg = app.packageName
-            val cb = CheckBox(this).apply {
-                text = label(pkg)
-                isChecked = pkg in excluded
-                setTextColor(FG)
-            }
-            checkBoxes[pkg] = cb
-            container.addView(cb)
-        }
-
-        AlertDialog.Builder(this)
-            .setTitle("Manage Apps (Exclusions)")
-            .setView(ScrollView(this).apply { addView(container) })
-            .setPositiveButton("Save") { _, _ ->
-                val newExcluded = checkBoxes.filter { it.value.isChecked }.keys
-                analyzer.setExcludedApps(newExcluded)
-                Toast.makeText(this, "Exclusions updated", Toast.LENGTH_SHORT).show()
-                render()
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+    private fun openSettingsActivity() {
+        val intent = Intent(this, SettingsActivity::class.java)
+        startActivity(intent)
     }
 
     // ---------- helpers ----------

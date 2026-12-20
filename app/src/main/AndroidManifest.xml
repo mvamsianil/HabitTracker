@@ -28,6 +28,8 @@
             </intent-filter>
         </activity>
 
+        <activity android:name=".SettingsActivity" android:exported="false" />
+
         <receiver android:name=".HabitWidgetProvider"
             android:exported="true">
             <intent-filter>
